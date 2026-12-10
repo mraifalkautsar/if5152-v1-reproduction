@@ -28,7 +28,17 @@ python src/stress.py --batch 4 --frames 8
 python src/stress.py --batch 4 --frames 16
 ```
 
-If the split archive or videos are already on disk, place `splits.zip` in `data/` and the videos in `data/videos/<class>/<video>.avi` before running `prepare.py`. To rebuild the report PDF, use `pandoc report.md -o report.pdf --pdf-engine=xelatex` from the project root.
+If the split archive or videos are already on disk, place `splits.zip` in `data/` and the videos in `data/videos/<class>/<video>.avi` before running `prepare.py`.
+
+## Build the report PDF
+
+Install GNU Make, Pandoc, and XeLaTeX. Run this command from the repository root.
+
+```bash
+make report
+```
+
+The build uses `report.md` and the saved figures in `results/`. It regenerates `report.pdf` when any of those inputs changes. Use `make -B report` to force a fresh build.
 
 ## Run in Colab
 

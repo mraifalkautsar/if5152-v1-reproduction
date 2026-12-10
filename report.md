@@ -12,13 +12,14 @@ urlcolor: blue
 header-includes:
 - \usepackage{microtype}
 - \usepackage{float}
+- \usepackage{multicol}
 - \floatplacement{figure}{H}
 - \setlength{\emergencystretch}{3em}
 ---
 
 # 1. Paper claim and reproduction target
 
-Tran et al. found that an 18-layer residual network with factorized spatial and temporal convolutions outperformed full 3D and mixed-convolution alternatives on Kinetics. This project tests whether the same ordering and the gains from 16-frame inputs carry over to six UCF101 classes when classifiers are fit on top of frozen Kinetics-400 features. R(2+1)D-18 led both 8-frame comparisons. R3D-18 led both 16-frame comparisons and reached 226/227 correct on the widest sampling window. At matched 8-frame input, the factorized model used about the same counted compute as R3D but took 1.58 times as long per forward pass on the local RTX 3050. [1]
+Tran et al. found that an 18-layer residual network with factorized spatial and temporal convolutions outperformed full 3D and mixed-convolution alternatives on Kinetics. This project tests whether the same ordering and the gains from 16-frame inputs carry over to six UCF101 classes when classifiers are fit on top of frozen Kinetics-400 features. R(2+1)D-18 led both 8-frame comparisons. R3D-18 led both 16-frame comparisons and reached 226/227 correct on the widest sampling window. At matched 8-frame input, the factorized model used about the same counted compute as R3D but took 1.58 times as long per forward pass on the local RTX 3050. [1] [Glossary](#glossary)
 
 **Paper reference.** Table 2 compares 18-layer RGB networks trained from scratch on the Kinetics training set and evaluated on its validation set. Figure 4 relates video Top-1 to forward compute. Table 3 reports an 11.8-hour 8-frame R(2+1)D-18 training run on 64 GPUs in parallel, or 755.2 GPU-hours. The paper gives the GPU count for Table 3. It does not specify a GPU model there or explicitly give the Table 2 GPU count. Table 6 provides full-dataset transfer context. Its Kinetics-pretrained RGB R(2+1)D-34 reached 96.8% on UCF101 and 74.5% on HMDB51. [1]
 
@@ -91,7 +92,7 @@ To estimate how much those gaps depend on which videos we tested, we used a boot
 | R(2+1)D-18 | 16 | 1 | 218 | 96.04 | 81.04 | 898 | 17.81 |
 | R(2+1)D-18 | 16 | 2 | 219 | 96.48 | 81.04 | 900 | 17.77 |
 
-**Performance measurement.** Hooks count MACs from the output shapes of each convolution and the linear head. One MAC contributes two FLOPs. Batch normalization, pooling, activation functions, preprocessing, and I/O are outside this count. Each rate comes from the median of 60 CUDA-event forward timings after 20 warm-ups, with a real clip already on the GPU. The benchmark wraps the backbone and head in FP16 autocast and uses a channels-last 3D memory layout. The reported accuracy uses the FP32 head on extracted features. FPS is $T$ divided by seconds per clip. A longer clip can yield more FPS and fewer clips per second because each prediction covers more frames. The repository includes per-forward latency, p95 latency, and peak allocator statistics.
+**Performance measurement.** Layer callbacks count multiply–accumulates (MACs) from the output shapes of convolutions and the linear head. One MAC contributes two FLOPs. Batch normalization, pooling, activation functions, preprocessing, and I/O are outside this count. Each rate comes from the median of 60 CUDA-event forward timings after 20 warm-ups, with a real clip already on the GPU. The benchmark wraps the backbone and head in FP16 autocast and uses a channels-last 3D memory layout. The reported accuracy uses the FP32 head on extracted features. FPS is $T$ divided by seconds per clip. A longer clip can yield more FPS and fewer clips per second because each prediction covers more frames. The repository includes per-forward latency, p95 latency, and peak allocator statistics.
 
 \newpage
 
@@ -106,6 +107,9 @@ To estimate how much those gaps depend on which videos we tested, we used a boot
 ![Two R(2+1)D-18 errors on ApplyEyeMakeup. Top pair: the longer, wider window corrects the short-window error. Bottom pair: the wider window introduces an error. Four zero-indexed frames are shown per input. The wider window samples different hand positions, and each setting uses its own trained head.](results/failure_examples.png){width=81%}
 
 \newpage
+
+\small
+\setlength{\parskip}{2pt plus 1pt}
 
 # 5. Failure analysis
 
@@ -126,8 +130,6 @@ The 45-million-clip paper schedule would take roughly 2,288 hours at the measure
 
 **Decoder I/O.** Across the 803 videos, sequential decode of the selected window, including reading and advancing past earlier frames, took a median of 15.67 ms per video (p95 33.37 ms). Resizing, cropping, and color conversion took 2.86 ms median (p95 5.38 ms). This CPU work was shared across all twelve feature-extraction settings and measured inside the loader workers. It is excluded from the batch-one forward FPS and cannot be added directly to the measured GPU latency to estimate a pipelined system's throughput.
 
-\newpage
-
 # 6. AI coding tool audit and interpretation
 
 **AI tool audit.** OpenAI Codex drafted the range-based subset downloader, the torchvision feature extraction and benchmarking code, and the scripts that assemble diagnostics and plots. Its first loader relied on a successful `VideoCapture.set(CAP_PROP_POS_FRAMES, start)` call as proof that it had reached the desired frame. A comparison against sequential decoding checked every ninth manifest entry across the six classes. In 3 of 90 checked videos, the seek and subsequent read both returned success but the target pixels differed from the sequential reference. The failures were one Basketball clip and two Biking clips. Advancing sequentially with `grab()` before decoding the window reduced mismatches to 0 of 90. All reported metrics were regenerated with the corrected loader. For example, the corrected R(2+1)D-18 8-frame stride-1 run yielded 221 correct rather than the draft run's 222. The audit CSV records the clip, target frame, and both comparisons.
@@ -141,3 +143,98 @@ The 45-million-clip paper schedule would take roughly 2,288 hours at the measure
 3. PyTorch. *Torchvision video ResNet implementation and Kinetics-400 weights*, v0.23.0. [Source](https://github.com/pytorch/vision/blob/v0.23.0/torchvision/models/video/resnet.py)
 4. Soomro, Zamir, and Shah. *UCF101: A Dataset of 101 Human Actions Classes From Videos in the Wild*, 2012. [Dataset and official splits](https://www.crcv.ucf.edu/data/UCF101/UCF101.htm)
 5. UCF101 AVI mirror, revision 04d4e5c. [Archive revision](https://huggingface.co/datasets/quchenyuan/UCF101-ZIP/tree/04d4e5ca1dc93606cb58752b0c08331e598743a4)
+
+\newgeometry{top=17mm,bottom=17mm,left=16mm,right=16mm}
+\normalsize
+
+# Glossary
+
+~~~{=latex}
+\begingroup
+\footnotesize
+\setlength{\columnsep}{14pt}
+\setlength{\parskip}{1pt plus 1pt}
+\setlength{\multicolsep}{4pt plus 1pt}
+\begin{multicols}{2}
+~~~
+
+**Video and datasets**
+
+**Action recognition and class.** Predicting an action label, such as Archery, from a video.
+
+**Kinetics-400, UCF101, HMDB51.** Action datasets with 400, 101, and 51 classes. This study transfers Kinetics weights to six UCF101 classes.
+
+**Frame, clip, source frame rate.** A frame is one image. A clip is the sequence used for one prediction. Source rate in Hz counts frames per second of video.
+
+**Sampling stride, span, temporal jitter.** Stride is the index step between sampled frames. Eight frames at stride 2 span 15 source positions. Jitter varies where training clips start.
+
+**Split, validation, held-out test set.** A split assigns data to training, validation during development, or final testing. Related clips form *source groups* and stay together in this study.
+
+**Decoding, seeking, preprocessing.** Decoding turns video files into frames. Seeking jumps to a frame index. Preprocessing prepares frames for the model, including cropping the center.
+
+**Bilinear resize, RGB/BGR, normalization.** Bilinear resize estimates new pixels from nearby ones. RGB/BGR specify color channel order. Normalization uses a mean and standard deviation to rescale inputs.
+
+**Models**
+
+**Architecture, CNN, convolution.** Architecture is how layers connect. A convolutional neural network (CNN) slides learned filters, or *kernels*, across positions. A 3D filter spans time, height, and width.
+
+**R3D, MC3, R(2+1)D.** R3D uses joint space-time filters. MC3 switches to spatial filters in later stages. R(2+1)D splits joint filters into spatial then temporal operations. “-18” indicates nominal depth.
+
+**Stem, residual block, stage.** The stem processes the input first. A residual block adds its input via a shortcut. A stage groups blocks at the same scale.
+
+**Channels, downsampling, convolution stride.** Channels are parallel feature maps. Width counts channels. Downsampling shrinks dimensions. Convolution stride sets filter spacing inside the model.
+
+**Activation, ReLU, batch normalization.** Activations are intermediate values. ReLU clips negatives to zero. Batch normalization rescales activations using batch statistics in training and stored statistics in evaluation.
+
+**Parameters, checkpoint, pretraining.** Parameters are learned weights and biases. A checkpoint saves model state. Pretraining learns weights on an earlier task. Training from scratch starts with random weights here.
+
+**Backbone, feature vector, pooling, head.** The backbone extracts features. Average pooling summarizes each final feature map as a number. A linear head maps the resulting vector to class scores.
+
+**Transfer learning and freezing.** Transfer learning reuses a model on another task. Here the backbone's weights stay fixed while the head learns the new labels.
+
+**Training**
+
+**Forward pass, inference, backpropagation.** A forward pass computes scores. Inference predicts from them. Backpropagation computes gradients showing how changes to weights affect loss.
+
+**Loss, cross-entropy, L2 regularization.** Loss measures prediction error. Cross-entropy penalizes low probability for the correct label. L2 regularization adds a cost for large weights.
+
+**Standardization and standard-deviation floor.** Subtract the training mean and divide by the training standard deviation, with a minimum divisor of 0.05 here.
+
+**Batch, microbatch, training step, epoch.** A batch groups examples processed together. A smaller microbatch saves memory. A step updates weights. An epoch groups a set number of training draws.
+
+**SGD, L-BFGS, and line search.** Both optimizers update weights. Stochastic gradient descent (SGD) uses sampled batches. Synchronous distributed SGD combines workers' gradients. L-BFGS uses recent gradients to propose updates. A strong-Wolfe line search checks the loss and slope to choose a step size.
+
+**Learning rate, warm-up, generalization.** Learning rate scales updates. A training warm-up gradually increases it. Generalization measures performance on unseen data. Overfitting is strong training performance that fails to carry over.
+
+**Evaluation and benchmarking**
+
+**Ablation, stress test.** An ablation varies specific factors, here clip length and stride. A stress test probes a system limit, here training memory.
+
+**Top-1, Clip@1, Video@1, pp.** Top-1 is the share of highest-scoring labels that are correct. Clip@1 scores individual clips. Video@1 scores each whole video. From 95% to 97% is two percentage points (pp).
+
+**MAC, FLOP, GMAC, GFLOPs.** Multiply–accumulate (MAC) means `sum += weight * value`. We count the multiplication and addition as two floating-point operations (FLOPs). GMAC and GFLOPs count billions of MACs and FLOPs per clip, respectively. At fixed model and clip shape, sampling stride leaves the count unchanged.
+
+**Latency, p95, FPS, clips/s.** Latency is time per prediction. P95 is the value at or below which 95% of times fall. Throughput is work per second. FPS counts frames processed per second. Clips/s counts predictions per second.
+
+**Paired bootstrap, interval, seed.** Draw test groups with repeats and score both models on each draw. The middle 95% of gaps gives the interval. The seed makes the draws repeatable. Many comparisons increase the chance of a misleading gap.
+
+**GPU timing and warm-up.** CUDA events time GPU work. Synchronization waits for work to finish. Warm-up runs precede timing. A cold step runs before warm-up.
+
+**Hardware and software**
+
+**GPU, VRAM, OOM, peak allocation.** A GPU processes many calculations in parallel. VRAM is GPU memory. OOM means a memory allocation failed. Peak allocated MiB is the highest PyTorch-tracked allocation total in units of $2^{20}$ bytes.
+
+**FP32, FP16, TF32, autocast.** FP32 and FP16 use 32 and 16 bits. TF32 accelerates selected FP32 calculations at reduced precision. Autocast selects precision per operation.
+
+**CUDA, cuDNN, WSL2.** CUDA supports computing on NVIDIA GPUs. cuDNN provides neural network operations. WSL2 ran the Linux environment on Windows.
+
+**PyTorch, torchvision, Caffe2, OpenCV.** PyTorch and Caffe2 are deep learning frameworks. Torchvision provides models. OpenCV decodes and resizes video here.
+
+**Tensor, channels-last, I/O.** A tensor is a multidimensional array. Channels-last stores a position's channels together. Video I/O covers file reads. Decoder workers prepare frames in parallel.
+
+**GPU kernel, synthetic input, extrapolation.** A GPU kernel runs a routine on the GPU. Synthetic inputs are generated for testing. Extrapolation projects a measured rate onto a larger workload.
+
+~~~{=latex}
+\end{multicols}
+\endgroup
+~~~
