@@ -1,0 +1,7 @@
+action,train,test,train_groups,test_groups
+ApplyEyeMakeup,101,44,18,7
+ApplyLipstick,82,32,18,7
+Archery,104,41,18,7
+Basketball,99,35,18,7
+BasketballDunk,94,37,18,7
+Biking,96,38,18,7

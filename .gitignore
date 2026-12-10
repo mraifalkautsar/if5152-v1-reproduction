@@ -1,0 +1,11 @@
+/data/
+/.venv/
+/Task.md
+/Tran_A_Closer_Look_CVPR_2018_paper.pdf
+__pycache__/
+.ipynb_checkpoints/
+*.pt
+*.pth
+*.onnx
+*.zip
+*.rar

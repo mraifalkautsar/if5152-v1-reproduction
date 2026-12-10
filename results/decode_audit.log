@@ -1,0 +1,3 @@
+Compared 90 clips. Mismatches before/after correction: 3/0.
+Original seek: R(2+1)D-18 8 frames, stride 1: 222/227 correct.
+Corrected sequential decode: R(2+1)D-18 8 frames, stride 1: 221/227 correct.

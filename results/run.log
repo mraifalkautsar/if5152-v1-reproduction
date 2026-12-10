@@ -1,0 +1,23 @@
+Extracted 8/803 videos in 9.0 s
+Extracted 88/803 videos in 16.6 s
+Extracted 168/803 videos in 24.3 s
+Extracted 248/803 videos in 32.0 s
+Extracted 328/803 videos in 39.7 s
+Extracted 408/803 videos in 47.4 s
+Extracted 488/803 videos in 55.1 s
+Extracted 568/803 videos in 62.8 s
+Extracted 648/803 videos in 70.5 s
+Extracted 728/803 videos in 78.4 s
+Extracted 803/803 videos in 85.9 s
+R3D-18       T= 8 S=1 Top-1  95.59%  40.70 GFLOPs  1147.3 FPS
+R3D-18       T= 8 S=2 Top-1  96.92%  40.70 GFLOPs  1147.2 FPS
+R3D-18       T=16 S=1 Top-1  97.80%  81.39 GFLOPs  1420.1 FPS
+R3D-18       T=16 S=2 Top-1  99.56%  81.39 GFLOPs  1415.8 FPS
+MC3-18       T= 8 S=1 Top-1  95.59%  43.34 GFLOPs  1147.2 FPS
+MC3-18       T= 8 S=2 Top-1  96.92%  43.34 GFLOPs  1146.5 FPS
+MC3-18       T=16 S=1 Top-1  96.48%  86.68 GFLOPs  1363.4 FPS
+MC3-18       T=16 S=2 Top-1  95.59%  86.68 GFLOPs  1365.0 FPS
+R(2+1)D-18   T= 8 S=1 Top-1  97.36%  40.52 GFLOPs   724.7 FPS
+R(2+1)D-18   T= 8 S=2 Top-1  98.24%  40.52 GFLOPs   726.0 FPS
+R(2+1)D-18   T=16 S=1 Top-1  96.04%  81.04 GFLOPs   898.4 FPS
+R(2+1)D-18   T=16 S=2 Top-1  96.48%  81.04 GFLOPs   900.5 FPS

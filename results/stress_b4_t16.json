@@ -1,0 +1,38 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "python": "3.12.13",
+    "torch": "2.8.0+cu128",
+    "torchvision": "0.23.0+cu128",
+    "cuda_runtime": "12.8",
+    "cudnn": 91002,
+    "opencv": "4.12.0",
+    "numpy": "2.2.6",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_mib": 4095.5,
+    "driver": "581.57"
+  },
+  "model": "torchvision R(2+1)D-18",
+  "batch": 4,
+  "frames": 16,
+  "height": 112,
+  "width": 112,
+  "num_classes": 400,
+  "precision": "FP32 (TF32 disabled)",
+  "input": "synthetic",
+  "optimizer": "SGD (lr=0.01, momentum=0.9)",
+  "stage": "complete",
+  "status": "ok",
+  "warmups": 3,
+  "step_seconds": [
+    1.473597047000112,
+    1.4774267020002299,
+    1.4811200129997815,
+    1.4765286350002498,
+    1.4775936630003343
+  ],
+  "median_step_seconds": 1.4774267020002299,
+  "peak_allocated_mib": 2272.68310546875,
+  "peak_reserved_mib": 2730.0
+}

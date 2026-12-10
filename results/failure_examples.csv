@@ -1,0 +1,5 @@
+model,frames,stride,video,actual,predicted,confidence
+R(2+1)D-18,8,1,ApplyEyeMakeup/v_ApplyEyeMakeup_g01_c03.avi,ApplyEyeMakeup,ApplyLipstick,0.621417760848999
+R(2+1)D-18,16,2,ApplyEyeMakeup/v_ApplyEyeMakeup_g01_c03.avi,ApplyEyeMakeup,ApplyEyeMakeup,0.9299140572547913
+R(2+1)D-18,8,1,ApplyEyeMakeup/v_ApplyEyeMakeup_g03_c05.avi,ApplyEyeMakeup,ApplyEyeMakeup,0.5568979382514954
+R(2+1)D-18,16,2,ApplyEyeMakeup/v_ApplyEyeMakeup_g03_c05.avi,ApplyEyeMakeup,ApplyLipstick,0.7729623317718506

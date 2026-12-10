@@ -1,0 +1,30 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "python": "3.12.13",
+    "torch": "2.8.0+cu128",
+    "torchvision": "0.23.0+cu128",
+    "cuda_runtime": "12.8",
+    "cudnn": 91002,
+    "opencv": "4.12.0",
+    "numpy": "2.2.6",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_mib": 4095.5,
+    "driver": "581.57"
+  },
+  "model": "torchvision R(2+1)D-18",
+  "batch": 32,
+  "frames": 16,
+  "height": 112,
+  "width": 112,
+  "num_classes": 400,
+  "precision": "FP32 (TF32 disabled)",
+  "input": "synthetic",
+  "optimizer": "SGD (lr=0.01, momentum=0.9)",
+  "stage": "forward",
+  "status": "cuda_out_of_memory",
+  "error": "CUDA out of memory. Tried to allocate 882.00 MiB. GPU 0 has a total capacity of 4.00 GiB of which 0 bytes is free. Including non-PyTorch memory, this process has 17179869184.00 GiB memory in use. Of the allocated memory 9.82 GiB is allocated by PyTorch, and 26.72 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+  "peak_allocated_mib": 10057.28173828125,
+  "peak_reserved_mib": 10084.0
+}

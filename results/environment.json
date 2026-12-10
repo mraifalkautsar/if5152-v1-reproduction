@@ -1,0 +1,26 @@
+{
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.12.13",
+  "torch": "2.8.0+cu128",
+  "torchvision": "0.23.0+cu128",
+  "cuda_runtime": "12.8",
+  "cudnn": 91002,
+  "opencv": "4.12.0",
+  "numpy": "2.2.6",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "vram_mib": 4095.5,
+  "driver": "581.57",
+  "seed": 5152,
+  "batch_size": 8,
+  "workers": 3,
+  "benchmark_repeats": 60,
+  "precision": "FP16 autocast",
+  "manifest_sha256": "1f7f7afd0adce2d2fe3d29dbc9cf654f2681fa52c50fd96d1bca5438536447ec",
+  "weights": {
+    "R3D-18": "https://download.pytorch.org/models/r3d_18-b3b3357e.pth",
+    "MC3-18": "https://download.pytorch.org/models/mc3_18-a90a0ba3.pth",
+    "R(2+1)D-18": "https://download.pytorch.org/models/r2plus1d_18-91a641e6.pth"
+  },
+  "feature_extraction_seconds": 87.05941063699993
+}
