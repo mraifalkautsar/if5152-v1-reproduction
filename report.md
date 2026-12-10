@@ -70,7 +70,9 @@ Tran et al. found that an 18-layer residual network with factorized spatial and 
 | MC3-18 | 50.7 | 95.59 | +44.89 | 53.7 | 96.48 | +42.78 |
 | R(2+1)D-18 | 52.8 | **97.36** | +44.56 | 56.8 | 96.04 | +39.24 |
 
-The 8-frame subset ordering preserves the factorized model's lead. Relative to R3D at stride 1, its lead is +1.76 percentage points (pp) on the subset and +3.4 pp in Table 2. At 16 frames the subset difference reverses to −1.76 pp, versus +4.3 pp in the paper. The paired source-group bootstrap intervals for the stride-1 differences versus R3D are [−2.30, +5.91] pp at 8 frames and [−6.06, +2.32] pp at 16. Both contain zero. The bootstrap resamples the seven test groups within each class, preserves paired predictions, and uses 10,000 draws with seed 5152. These intervals describe sampling variation within this test design and do not adjust for multiple comparisons.
+At stride 1, R(2+1)D classified four more of the 227 test videos correctly than R3D with 8 frames (+1.76 percentage points, or pp), and four fewer with 16 frames (−1.76 pp). In the paper, R(2+1)D led by 3.4 pp at 8 frames and 4.3 pp at 16 frames.
+
+To estimate how much those gaps depend on which videos we tested, we used a bootstrap. In each draw, we sampled seven test groups per class, allowing groups to repeat. This kept clips from the same source together and gave both models the same clips. The middle 95% of the gaps across 10,000 draws ran from −2.30 to +5.91 pp at 8 frames and from −6.06 to +2.32 pp at 16 frames. Both ranges include a tie and a lead for either model. Each interval applies to one comparison. Across many comparisons, some can appear convincing by chance. The random seed (5152) makes the draws repeatable.
 
 **Table 4. Full 3 × 2 × 2 ablation on UCF101, with batch-one GPU timing.**
 
