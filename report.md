@@ -110,39 +110,37 @@ To estimate how much those gaps depend on which videos we tested, we used a boot
 
 \small
 \setlength{\parskip}{2pt plus 1pt}
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{5pt}
 
 # 5. Failure analysis
 
-**The paper-scale failure is an activation-memory and throughput constraint.** The controlled probe takes a randomly initialized torchvision R(2+1)D-18 with 400 outputs and executes forward, cross-entropy backward, and SGD at 112 × 112. With FP32, TF32 disabled, and 32 clips of 16 frames, CUDA raised an out-of-memory error during forward, requesting an additional 882 MiB with zero free bytes reported. PyTorch recorded a 10,057 MiB peak allocated under WSL2. This allocator statistic exceeds the device's physical memory and should not be interpreted as resident VRAM. An implausible non-PyTorch usage field in the error string is retained in the raw log only. The same network ran at a microbatch of four (Table 5), which provides a measured basis for estimating local training time.
+**Why full training needs more memory.** The paper updated every layer of the network. During training, the GPU keeps intermediate results so the network can work backward and calculate how to update its weights. Processing more clips at once, or using more frames in each clip, means keeping more of those results. The subset experiment stays within memory by keeping the pretrained backbone fixed and training only the final classifier.
 
-**Table 5. FP32 full-network stress measurements.** Batch-four medians use five synchronized steps after three warm-ups. The 32-clip, 8-frame retry measures one cold step.
+**What we tested.** We ran a randomly initialized R(2+1)D-18 on our 4 GiB RTX 3050 with 400 output classes, 112 × 112 frames, and FP32 arithmetic (TF32 disabled). A *batch* is a group of clips processed together. One training step predicts, calculates the error, and updates the weights with SGD. We generated the inputs and put them on the GPU before timing to isolate training from video loading.
 
-| Frames | Batch | Outcome | Peak allocated MiB | Median step s |
+**What ran out of memory.** The paper used 32 clips per GPU. With 32 clips of 16 frames, the local run failed while making predictions, before reaching the weight update. CUDA reported zero free GPU memory when it tried to allocate another 882 MiB. Reducing the batch to four clips allowed full training steps for both clip lengths.
+
+**Table 5. Full-network training tests on the local GPU.** For batches of four clips, we took the middle time of five steps after three practice runs. The 32-clip, 8-frame result is the time for the first step of the retry.
+
+| Frames per clip | Clips per batch | Outcome | Peak allocated MiB | Seconds per step |
 |--:|--:|:--|--:|--:|
 | 8 | 4 | Completed | 1,322 | 0.732 |
 | 16 | 4 | Completed | 2,273 | 1.477 |
-| 8 | 32 | Completed one cold step | 7,863 | 72.504 |
-| 16 | 32 | CUDA OOM in forward | 10,057 | — |
+| 8 | 32 | One cold step completed | 7,863 | 72.504 |
+| 16 | 32 | Ran out of memory during prediction | 10,057 | — |
 
-An initial eight-step, 32-clip trial at 8 frames was stopped after 240 seconds. The one-step retry confirms that 8 frames can complete under this WSL2 setup, at a latency far above the warmed four-clip step. Warm-up, batch size, and memory behavior differ between these two timings.
+The card has about 4,096 MiB of physical memory. The table shows what PyTorch tracked under WSL2, which can exceed that amount. At 32 clips of 8 frames, we stopped the first trial after four minutes. A retry completed one step in 72.5 seconds, including first-step overhead.
 
-The 45-million-clip paper schedule would take roughly 2,288 hours at the measured 8-frame, four-clip rate and 4,617 hours at the 16-frame rate. This is a throughput extrapolation for this single GPU, using device-resident synthetic inputs and omitting data loading and validation. Microbatching also changes batch-normalization statistics. The fact that four clips fit therefore establishes a viable stress test, with the optimization and distributed schedule still far from Table 2.
+**What the smaller runs tell us.** The paper processed one million clips per epoch for 45 epochs. At four clips per step, that means 11.25 million steps. Multiplying by our measured step times gives about **2,288 hours (95 days)** for 8-frame clips and **4,617 hours (192 days)** for 16-frame clips on this GPU. Data loading and validation would add time. Smaller batches also change the statistics used by batch normalization during training.
 
-**Decoder I/O.** Across the 803 videos, sequential decode of the selected window, including reading and advancing past earlier frames, took a median of 15.67 ms per video (p95 33.37 ms). Resizing, cropping, and color conversion took 2.86 ms median (p95 5.38 ms). This CPU work was shared across all twelve feature-extraction settings and measured inside the loader workers. It is excluded from the batch-one forward FPS and cannot be added directly to the measured GPU latency to estimate a pipelined system's throughput.
+**Video loading adds a separate cost.** Across 803 videos, reading and decoding the selected window took a median of 15.67 ms per video (p95 33.37 ms). Resizing, cropping, and converting the colors took another 2.86 ms at the median (p95 5.38 ms). The loader reused that work across all 12 settings. The reported inference FPS times the GPU after the clip is ready. Real end-to-end speed also depends on how much video preparation overlaps with prediction.
 
 # 6. AI coding tool audit and interpretation
 
 **AI tool audit.** OpenAI Codex drafted the range-based subset downloader, the torchvision feature extraction and benchmarking code, and the scripts that assemble diagnostics and plots. Its first loader relied on a successful `VideoCapture.set(CAP_PROP_POS_FRAMES, start)` call as proof that it had reached the desired frame. A comparison against sequential decoding checked every ninth manifest entry across the six classes. In 3 of 90 checked videos, the seek and subsequent read both returned success but the target pixels differed from the sequential reference. The failures were one Basketball clip and two Biking clips. Advancing sequentially with `grab()` before decoding the window reduced mismatches to 0 of 90. All reported metrics were regenerated with the corrected loader. For example, the corrected R(2+1)D-18 8-frame stride-1 run yielded 221 correct rather than the draft run's 222. The audit CSV records the clip, target frame, and both comparisons.
 
 **Interpretation.** The matched-compute comparison and the factorized model's lead carry over at 8 frames on this split. The ranking and clip-length benefit depend on the tested architecture at 16 frames. All heads fit their training clips perfectly. The small six-label, single-split task and the use of transferred features limit conclusions about optimization from scratch and generalization across UCF101 splits or full Kinetics. The source-group intervals describe the held-out clips only. They cannot establish which dataset, training recipe, or architecture detail caused the difference from Table 2.
-
-**References**
-
-1. Tran et al. *A Closer Look at Spatiotemporal Convolutions for Action Recognition*, CVPR 2018, §§3–4. [Paper](https://openaccess.thecvf.com/content_cvpr_2018/papers/Tran_A_Closer_Look_CVPR_2018_paper.pdf)
-2. Facebook Research. *VMZ: Model Zoo for Video Modeling*. [Official implementation](https://github.com/facebookresearch/VMZ/tree/main/c2)
-3. PyTorch. *Torchvision video ResNet implementation and Kinetics-400 weights*, v0.23.0. [Source](https://github.com/pytorch/vision/blob/v0.23.0/torchvision/models/video/resnet.py)
-4. Soomro, Zamir, and Shah. *UCF101: A Dataset of 101 Human Actions Classes From Videos in the Wild*, 2012. [Dataset and official splits](https://www.crcv.ucf.edu/data/UCF101/UCF101.htm)
-5. UCF101 AVI mirror, revision 04d4e5c. [Archive revision](https://huggingface.co/datasets/quchenyuan/UCF101-ZIP/tree/04d4e5ca1dc93606cb58752b0c08331e598743a4)
 
 \newgeometry{top=17mm,bottom=17mm,left=16mm,right=16mm}
 \normalsize
@@ -185,31 +183,33 @@ The 45-million-clip paper schedule would take roughly 2,288 hours at the measure
 \begin{multicols}{2}
 ~~~
 
-**Video and data.** A **frame** is one image. A **clip** is the sequence used for one prediction. **Source frame rate** is frames per second of video. **Sampling stride** is the index step between chosen frames. Eight frames at stride 2 span 15 source positions. **Temporal jitter** varies where a clip starts.
+**Temporal sampling.** **Sampling stride** sets the index step between selected frames. Eight frames at stride 2 span 15 source positions. **Temporal jitter** changes where a training clip starts. **Convolution stride** sets the filter step inside the model.
 
-**Datasets and splits.** Kinetics-400, UCF101, and HMDB51 contain 400, 101, and 51 actions. A **split** assigns examples to training, validation during development, or final testing. The **held-out test set** is reserved for final evaluation. A **source group** contains related clips kept together.
+**Model and transfer.** A **convolution kernel** is a learned filter. A **frozen backbone** extracts features using fixed weights. **Average pooling** summarizes feature maps. A **linear head** converts those summaries to class scores. **Batch normalization** rescales layer outputs using statistics from training.
 
-**Preprocessing.** **Decoding** turns video files into frames. **Seeking** jumps to a frame index. A **center crop** keeps the middle of an image. **Bilinear resizing** estimates pixels from neighbors. **RGB/BGR** specifies color channel order. **Normalization** rescales values using a mean and standard deviation.
+**Optimization.** **Cross-entropy** penalizes low probability for the correct class. **L2 regularization** penalizes large weights. **SGD** uses gradients from sampled batches. **L-BFGS** uses recent gradients and a **line search** to choose updates.
 
-**Model architecture.** A **CNN** uses learned filters called **convolution kernels**. **R3D** uses joint space-time filters. **MC3** uses spatial filters in later stages. **R(2+1)D** separates space and time. A **residual block** adds a shortcut. **Channels** are parallel feature maps. **Downsampling** shrinks dimensions. **Convolution stride** sets the step between filter positions inside the network.
+**Accuracy.** **Top-1** counts correct first choices. **Clip@1** scores individual clips. **Video@1** scores whole videos. A change from 95% to 97% is **2 percentage points (pp)**. An **ablation** varies selected settings and measures the effect.
 
-**Transfer learning.** A **checkpoint** stores learned weights. A **frozen backbone** extracts features using fixed weights. **Average pooling** summarizes feature maps into a vector. A **linear head** converts that vector into class scores.
+**MAC and GFLOPs.** A **multiply–accumulate (MAC)** multiplies two numbers and adds the product to a running total, as in `sum += weight * value`. That counts as two floating-point operations (**FLOPs**) here. **GMAC** counts billions of MACs. **GFLOPs per clip** counts billions of FLOPs for one clip.
 
-**Training.** A **forward pass** computes scores. **Inference** uses them to predict. **Backpropagation** computes gradients to update weights. **Cross-entropy** penalizes low probability for the correct label. **L2 regularization** penalizes large weights. **SGD** learns from sampled batches. **L-BFGS** uses gradient history and a **line search** to choose updates. A **microbatch** is a smaller batch used to save memory. An **epoch** covers a set number of training draws.
+**Timing.** **p95** is the value at or below which 95% of measurements fall. **FPS** counts sampled frames processed per second. **Clips/s** counts predictions per second.
 
-**Accuracy.** **Top-1** is the share of correct first choices. **Clip@1** scores individual clips. **Video@1** scores whole videos. From 95% to 97% is **2 percentage points (pp)**. An **ablation** varies selected settings to see how results change.
+**Paired bootstrap.** Draw source groups with repeats and score both models on each draw. The middle 95% of the resulting gaps gives the interval.
 
-**MAC and GFLOPs.** A **multiply–accumulate (MAC)** multiplies two numbers and adds the product to a running total, as in `sum += weight * value`. That counts as two floating-point operations (**FLOPs**) here. **GMAC** counts billions of MACs. **GFLOPs per clip** counts billions of FLOPs for one clip. At fixed model and clip shape, sampling stride leaves the count unchanged.
-
-**Speed.** **Latency** is time per clip. **p95** is the time at or below which 95% of measurements fall. **FPS** counts sampled frames processed per second. **Clips/s** counts predictions per second. **Warm-up** runs precede timing. A **cold step** runs without warm-up.
-
-**Paired bootstrap.** Draw test groups with repeats and score both models on the same draw. The middle 95% of accuracy gaps gives the interval. The **random seed** makes the draws repeatable.
-
-**GPU and memory.** **VRAM** is GPU memory. **OOM** means an allocation failed. **Peak allocated MiB** is the maximum PyTorch-tracked allocation, in units of $2^{20}$ bytes. **CUDA** runs GPU operations. **cuDNN** provides neural network operations. **WSL2** runs Linux on Windows.
-
-**Precision.** **FP32** and **FP16** use 32 and 16 bits per value. **TF32** accelerates selected FP32 operations at reduced precision. **Autocast** selects precision operation by operation.
+**Memory and precision.** **Peak allocated MiB** is the highest memory total tracked by PyTorch. **FP32** and **FP16** use 32 and 16 bits per value. **TF32** speeds up some FP32 calculations at reduced precision. **Autocast** selects precision per operation.
 
 ~~~{=latex}
 \end{multicols}
 \endgroup
 ~~~
+
+\small
+
+**References**
+
+1. Tran et al. *A Closer Look at Spatiotemporal Convolutions for Action Recognition*, CVPR 2018, §§3–4. [Paper](https://openaccess.thecvf.com/content_cvpr_2018/papers/Tran_A_Closer_Look_CVPR_2018_paper.pdf)
+2. Facebook Research. *VMZ: Model Zoo for Video Modeling*. [Official implementation](https://github.com/facebookresearch/VMZ/tree/main/c2)
+3. PyTorch. *Torchvision video ResNet implementation and Kinetics-400 weights*, v0.23.0. [Source](https://github.com/pytorch/vision/blob/v0.23.0/torchvision/models/video/resnet.py)
+4. Soomro, Zamir, and Shah. *UCF101: A Dataset of 101 Human Actions Classes From Videos in the Wild*, 2012. [Dataset and official splits](https://www.crcv.ucf.edu/data/UCF101/UCF101.htm)
+5. UCF101 AVI mirror, revision 04d4e5c. [Archive revision](https://huggingface.co/datasets/quchenyuan/UCF101-ZIP/tree/04d4e5ca1dc93606cb58752b0c08331e598743a4)
