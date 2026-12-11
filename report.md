@@ -1,6 +1,7 @@
 ---
 title: "Do factorized 3D CNNs keep their advantage on UCF101?"
 subtitle: "IF5152 Deep Learning for Computer Vision · Stream 1, V1"
+author: "Muhammad Ra'if Alkautsar (13523011)"
 date: "10 December 2026"
 documentclass: article
 papersize: a4
